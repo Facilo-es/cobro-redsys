@@ -1,0 +1,81 @@
+{% extends '_layouts/cp' %}
+{% do view.registerAssetBundle('facilo\\cobroredsys\\Craft\\assets\\CpAsset') %}
+{% set title = 'Payments'|t('cobro-redsys') %}
+{% set selectedSubnavItem = 'payments' %}
+
+{% macro split(numbers, settler, currency) %}
+    <div class="big">{{ settler.money(numbers.total, currency) }}</div>
+    <div class="split">
+        <div class="cr-ln"><span>{{ 'Card'|t('cobro-redsys') }}</span><i></i><b>{{ settler.money(numbers.card, currency) }}</b></div>
+        <div class="cr-ln"><span>Bizum</span><i></i><b>{{ settler.money(numbers.bizum, currency) }}</b></div>
+    </div>
+{% endmacro %}
+
+{% block content %}
+<div class="cr">
+    {% if not pro %}
+        <div class="cr-lite">
+            <strong>{{ 'See what you take, what fails and why.'|t('cobro-redsys') }}</strong>
+            {{ 'The payments dashboard is in Pro: money in by card and Bizum, the reasons payments fail, refunds and holds about to run out.'|t('cobro-redsys') }}
+            <a href="{{ url('plugin-store/cobro-redsys') }}">{{ 'Try Pro'|t('cobro-redsys') }}</a>
+        </div>
+    {% else %}
+        <form method="get" class="cr-filters">
+            {% if gateways|length > 1 %}
+                <div class="select"><select name="gateway" onchange="this.form.submit()">
+                    <option value="">{{ 'All payment methods'|t('cobro-redsys') }}</option>
+                    {% for g in gateways %}<option value="{{ g.id }}"{{ g.id == gatewayId ? ' selected' }}>{{ g.name }}</option>{% endfor %}
+                </select></div>
+            {% endif %}
+            {% if craft.app.isMultiSite %}
+                <div class="select"><select name="site" onchange="this.form.submit()">
+                    <option value="">{{ 'All sites'|t('cobro-redsys') }}</option>
+                    {% for s in craft.app.sites.allSites %}<option value="{{ s.id }}"{{ s.id == siteId ? ' selected' }}>{{ s.name }}</option>{% endfor %}
+                </select></div>
+            {% endif %}
+            {% if stats.showsTest() %}<span class="cr-pill test">{{ 'Test payments: no real payments yet'|t('cobro-redsys') }}</span>{% endif %}
+        </form>
+
+        {% set failed = stats.failedThisMonth() %}
+        {% set refunds = stats.refundsThisMonth() %}
+        {% set holds = stats.holdsExpiring() %}
+        {% set reasons = stats.topReasons() %}
+        <div class="cr-cards">
+            <section class="cr-kpi"><h3>{{ 'Taken today'|t('cobro-redsys') }}</h3>{{ _self.split(stats.paidToday(), settler, currency) }}</section>
+            <section class="cr-kpi"><h3>{{ 'This month'|t('cobro-redsys') }}</h3>{{ _self.split(stats.paidThisMonth(), settler, currency) }}</section>
+            <section class="cr-kpi"><h3>{{ 'Last month'|t('cobro-redsys') }}</h3>{{ _self.split(stats.paidLastMonth(), settler, currency) }}</section>
+            <section class="cr-kpi">
+                <h3>{{ 'Failed payments this month'|t('cobro-redsys') }}</h3>
+                <div class="big">{{ failed.rate|percentage(1) }}</div>
+                <p class="sub">{{ '{failed} of {attempts} payments'|t('cobro-redsys', {failed: failed.failed, attempts: failed.attempts}) }}</p>
+            </section>
+            <section class="cr-kpi wide">
+                <h3>{{ 'Why payments fail'|t('cobro-redsys') }}</h3>
+                {% if reasons %}
+                    <ol>{% for r in reasons %}<li>{{ settler.shopLine(r.code) }} <span class="light">· {{ r.count }}</span></li>{% endfor %}</ol>
+                {% else %}<p class="cr-empty">{{ 'No failed payments this month.'|t('cobro-redsys') }}</p>{% endif %}
+            </section>
+            <section class="cr-kpi">
+                <h3>{{ 'Refunds this month'|t('cobro-redsys') }}</h3>
+                <div class="big">{{ settler.money(refunds.amount, currency) }}</div>
+                <p class="sub">{{ '{count, plural, =1{# refund} other{# refunds}}'|t('cobro-redsys', {count: refunds.count}) }}</p>
+            </section>
+            <section class="cr-kpi">
+                <h3>{{ 'Rejected notices'|t('cobro-redsys') }}</h3>
+                <div class="big">{{ stats.rejectedThisMonth() }}</div>
+                <p class="sub">{{ 'Messages that weren’t signed by your bank. If they go up, check your key.'|t('cobro-redsys') }}</p>
+            </section>
+            <section class="cr-kpi full">
+                <h3>{{ 'Holds running out'|t('cobro-redsys') }}</h3>
+                {% if holds %}
+                    {% for h in holds %}
+                        {% set o = h.orderId ? craft.orders.id(h.orderId).one() : null %}
+                        <div class="cr-ln"><span>{% if o %}<a href="{{ o.cpEditUrl }}">{{ o.reference ?: o.shortNumber }}</a>{% else %}{{ h.providerOrder }}{% endif %} · {{ h.heldUntil|date('short') }}</span><i></i><b>{{ settler.money(h.amount, h.currency) }}</b></div>
+                    {% endfor %}
+                {% else %}<p class="cr-empty">{{ 'No holds run out in the next 7 days.'|t('cobro-redsys') }}</p>{% endif %}
+            </section>
+        </div>
+        <p class="cr-note">{{ 'Something looks wrong? Check each payment in your bank’s portal:'|t('cobro-redsys') }} <a href="https://canales.redsys.es" target="_blank" rel="noopener">canales.redsys.es</a></p>
+    {% endif %}
+</div>
+{% endblock %}

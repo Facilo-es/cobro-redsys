@@ -1,0 +1,38 @@
+{% set lang = craft.app.language|slice(0, 2) %}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ 'Confirming your payment'|t('cobro-redsys') }}</title>
+{% include 'cobro-redsys/_site/_style' %}
+</head>
+<body>
+<main class="cr-card" role="main" aria-live="polite">
+    <div class="cr-spin" id="cr-spin" aria-hidden="true"></div>
+    <h1 id="cr-msg">{{ 'We’re confirming your payment. Please don’t close this page.'|t('cobro-redsys') }}</h1>
+    {% if orderReference %}<p class="cr-light">{{ 'Order {reference}'|t('cobro-redsys', {reference: orderReference}) }}</p>{% endif %}
+</main>
+<script>
+(function () {
+  var url = {{ statusUrl|json_encode|raw }}, until = Date.now() + {{ seconds * 1000 }};
+  var later = {{ 'Your payment is being reviewed. We’ll email you when it’s confirmed.'|t('cobro-redsys')|json_encode|raw }};
+  function ask() {
+    fetch(url, {headers: {Accept: 'application/json'}, credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.redirect) { location.replace(d.redirect); return; }
+        next();
+      }).catch(next);
+  }
+  function next() {
+    if (Date.now() < until) { setTimeout(ask, 3000); return; }
+    document.getElementById('cr-msg').textContent = later;
+    document.getElementById('cr-spin').style.display = 'none';
+  }
+  setTimeout(ask, 1500);
+})();
+</script>
+</body>
+</html>

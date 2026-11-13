@@ -1,0 +1,40 @@
+name: CI
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '${{ matrix.php }}' }
+      - run: composer install --no-interaction --prefer-dist
+      - run: vendor/bin/phpunit -c phpunit.xml
+  coding-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.2' }
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer check-cs
+      - run: composer phpstan
+  kit:
+    # src/Core stays free of Craft and Yii, so other Facilo payment plugins can copy the Kit (tools/sync-kit.php).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.2' }
+      - run: "! grep -rEn '^\\s*use\\s+(craft|yii)\\\\|\\bCraft::|yii\\\\' src/Core"
+      - run: "! grep -rn 'cobroredsys\\\\Core\\\\Redsys\\|cobroredsys\\\\Craft' src/Core/Kit"
+      - run: |
+          php tools/sync-kit.php /tmp/copy 'facilo\kitcheck'
+          php tools/sync-kit.php /tmp/copy 'facilo\kitcheck' --check
+          for f in /tmp/copy/src/Core/Kit/*.php; do php -l "$f"; done

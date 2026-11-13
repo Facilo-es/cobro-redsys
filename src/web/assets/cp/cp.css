@@ -1,0 +1,71 @@
+@font-face{font-family:"Geist Mono";src:url(geistmono.woff2) format("woff2");font-weight:400 600;font-display:swap}
+.cr{--cr-paper:#fbf7ee;--cr-ink:#1d1b16;--cr-terra:#c2410c;--cr-green:#15803d;--cr-violet:#6d28d9;--cr-amber:#b45309;--cr-rule:#cfc5ae;--cr-dot:#b9ae95;--cr-soft:#6d6555}
+
+/* Order receipt beside Commerce's transactions */
+.cr-receipt-wrap{max-width:380px;margin:24px 0 8px}
+.cr-rc{position:relative;background:var(--cr-paper);color:var(--cr-ink);font:13px/1.55 "Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;padding:24px 22px 26px;filter:drop-shadow(0 10px 22px rgba(60,40,10,.16));margin:10px 0}
+.cr-rc::before,.cr-rc::after{content:"";position:absolute;left:0;right:0;height:10px;background:radial-gradient(circle at 6px 0,transparent 5.5px,var(--cr-paper) 6px) 0 0/12px 10px repeat-x}
+.cr-rc::before{top:-9px;transform:rotate(180deg)}
+.cr-rc::after{bottom:-9px}
+.cr-rc-h{text-align:center;padding-bottom:12px;margin-bottom:14px;border-bottom:1.5px dashed var(--cr-rule)}
+.cr-rc-h b{display:block;font:600 14px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.cr-rc-h span{font-size:12px;color:var(--cr-soft)}
+.cr-ln{display:flex;gap:8px;align-items:baseline}
+.cr-ln span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cr-ln i{flex:1;border-bottom:1.5px dotted var(--cr-dot);transform:translateY(-4px);min-width:10px}
+.cr-ln b{font-weight:600;white-space:nowrap}
+.cr-ln.neg b{color:var(--cr-terra)}
+.cr-ln.pay{margin-top:10px}
+.cr-meta{font-size:11.5px;color:var(--cr-soft);margin:2px 0 12px;line-height:1.5}
+.cr-tot{border-top:1.5px dashed var(--cr-rule);margin-top:12px;padding-top:12px;font-size:15px}
+.cr-tot b{font-size:17px}
+.cr-stamp{display:table;margin:2px auto 18px;transform:rotate(-6deg);border:2.5px solid currentColor;border-radius:6px;padding:3px 10px;font:700 14px/1.2 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85;mix-blend-mode:multiply;white-space:nowrap}
+.cr-stamp.paid{color:var(--cr-green)}.cr-stamp.ref{color:var(--cr-violet)}.cr-stamp.hold{color:var(--cr-amber)}.cr-stamp.fail{color:var(--cr-terra)}
+.cr-box{margin-top:14px;padding-top:12px;border-top:1.5px dashed var(--cr-rule);font-size:12.5px}
+.cr-box .btn{font-family:system-ui,sans-serif}
+.cr-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.cr-test{display:inline-block;margin-top:6px;padding:1px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font:600 11px system-ui,sans-serif}
+.cr-note{font-size:12px;color:var(--gray-500,#6b7280);margin-top:18px;text-align:center}
+.cr-lite{margin-top:14px;padding:12px 14px;border-radius:6px;background:var(--gray-050,#f3f4f6);font-size:13px}
+.cr-copied{color:var(--cr-green);margin-top:6px}
+
+/* Pills */
+.cr-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.cr-pill.ok{background:#dcfce7;color:var(--cr-green)}.cr-pill.ref{background:#ede9fe;color:var(--cr-violet)}
+.cr-pill.hold{background:#fef3c7;color:var(--cr-amber)}.cr-pill.test{background:#dbeafe;color:#1d4ed8}.cr-pill.bad{background:#fee2e2;color:#b91c1c}
+
+/* Setup guide */
+.cr-banner{display:flex;gap:12px;align-items:center;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:12px 16px;margin-bottom:22px;font-weight:500}
+.cr-banner a{margin-left:auto;font-weight:600;color:#991b1b;text-decoration:underline}
+.cr-guide-h{font-size:22px;font-weight:700;margin:0 0 6px}
+.cr-steps{list-style:none;margin:22px 0 0;padding:0;counter-reset:s}
+.cr-step{position:relative;padding:0 0 26px 52px}
+.cr-step::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:600 14px "Geist Mono",monospace;background:var(--cr-paper);color:var(--cr-ink);box-shadow:inset 0 0 0 1.5px var(--cr-dot)}
+.cr-step.done::before{content:"✓";background:var(--cr-green);color:#fff;box-shadow:none}
+.cr-step:not(:last-child)::after{content:"";position:absolute;left:15px;top:38px;bottom:6px;border-left:1.5px dashed var(--cr-rule)}
+.cr-step h2{font-size:16px;margin:4px 0 6px}
+.cr-step p{max-width:68ch}
+.cr-tick{color:var(--cr-green);font-weight:600}
+.cr-warn{color:var(--cr-amber);font-weight:500}
+.cr-code{display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+.cr-code code{font:12.5px "Geist Mono",monospace;background:var(--cr-paper);padding:7px 10px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--cr-rule);word-break:break-all}
+.cr-card{font:12.5px "Geist Mono",monospace;background:var(--cr-paper);display:inline-block;padding:6px 10px;border-radius:6px;margin-top:8px}
+.cr-check{list-style:none;padding:0;margin:8px 0 12px}
+.cr-check li{padding:3px 0}.cr-check li::before{content:"○ ";color:var(--gray-400,#9ca3af)}.cr-check li.ok::before{content:"✓ ";color:var(--cr-green)}
+.cr-pro{display:inline-block;padding:1px 8px;border-radius:999px;background:#ede9fe;color:var(--cr-violet);font:600 11px system-ui,sans-serif;vertical-align:2px;margin-left:6px}
+
+/* Dashboard */
+.cr-filters{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.cr-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.cr-kpi{background:var(--cr-paper);border-radius:8px;padding:16px 18px;box-shadow:0 1px 0 rgba(60,40,10,.06),inset 0 0 0 1px #ece3cf}
+.cr-kpi h3{font-size:12.5px;font-weight:600;color:var(--cr-soft);margin:0 0 8px;text-transform:none}
+.cr-kpi .big{font:600 26px/1.15 "Geist Mono",monospace;color:var(--cr-ink)}
+.cr-kpi .split{margin-top:8px;font:12px "Geist Mono",monospace;color:var(--cr-soft)}
+.cr-kpi .split .cr-ln{font-size:12px}
+.cr-kpi.wide{grid-column:span 2}.cr-kpi.full{grid-column:1/-1}
+.cr-kpi ol{margin:0;padding-left:18px;font-size:13px}.cr-kpi ol li{padding:2px 0}
+.cr-kpi .sub{font-size:12px;color:var(--cr-soft);margin-top:6px}
+.cr-empty{color:var(--cr-soft);font-size:13px}
+@media (max-width:760px){.cr-kpi.wide{grid-column:auto}}
+.cr-cap{display:flex;align-items:center;gap:8px;width:100%;font:12px system-ui,sans-serif;color:var(--cr-soft)}.cr-cap input{width:90px;font-family:"Geist Mono",monospace}
+.cr-cap-help{width:100%;font:11.5px system-ui,sans-serif;color:var(--cr-soft)}

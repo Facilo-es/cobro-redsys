@@ -1,0 +1,108 @@
+{% import '_includes/forms' as forms %}
+
+<p class="light">{{ 'Take payments with your bank’s virtual terminal. Your customer pays on Redsys’s secure page and comes back to your shop.'|t('cobro-redsys') }}</p>
+
+{{ forms.lightswitchField({
+    label: 'Use Redsys’s test terminal'|t('cobro-redsys'),
+    instructions: 'Fills in Redsys’s public test details. No payment is real.'|t('cobro-redsys'),
+    name: 'useTestTerminal',
+    on: gateway.useTestTerminal,
+    toggle: 'cobro-redsys-own',
+    reverseToggle: true,
+}) }}
+
+<div id="cobro-redsys-own"{% if gateway.useTestTerminal %} class="hidden"{% endif %}>
+    {{ forms.autosuggestField({
+        label: 'Merchant code (FUC)'|t('cobro-redsys'),
+        instructions: '9 digits. It’s in your bank’s welcome email or in the Redsys portal, under Comercio.'|t('cobro-redsys'),
+        id: 'merchantCode',
+        name: 'merchantCode',
+        value: gateway.merchantCode,
+        errors: gateway.getErrors('merchantCode'),
+        suggestEnvVars: true,
+    }) }}
+
+    {{ forms.autosuggestField({
+        label: 'Terminal'|t('cobro-redsys'),
+        instructions: 'Usually 1.'|t('cobro-redsys'),
+        id: 'terminal',
+        name: 'terminal',
+        value: gateway.terminal,
+        errors: gateway.getErrors('terminal'),
+        suggestEnvVars: true,
+    }) }}
+
+    {{ forms.autosuggestField({
+        label: 'Secret encryption key'|t('cobro-redsys'),
+        instructions: 'The 32-character key from the Redsys portal, where it shows as the SHA-256 key (Administración → Comercio → Ver clave). Best as an environment variable, such as $REDSYS_KEY.'|t('cobro-redsys'),
+        id: 'secretKey',
+        name: 'secretKey',
+        value: gateway.secretKey,
+        errors: gateway.getErrors('secretKey'),
+        suggestEnvVars: true,
+    }) }}
+</div>
+
+{{ forms.selectField({
+    label: 'Environment'|t('cobro-redsys'),
+    id: 'environment',
+    name: 'environment',
+    options: [
+        {label: 'Test'|t('cobro-redsys'), value: 'test'},
+        {label: 'Live'|t('cobro-redsys'), value: 'live'},
+    ],
+    value: gateway.environment,
+    errors: gateway.getErrors('environment'),
+}) }}
+
+{{ forms.selectField({
+    label: 'Payment methods'|t('cobro-redsys'),
+    id: 'payMethods',
+    name: 'payMethods',
+    options: [
+        {label: 'Card'|t('cobro-redsys'), value: 'card'},
+        {label: 'Bizum'|t('cobro-redsys') ~ (pro ? '' : ' (Pro)'), value: 'bizum', disabled: not pro},
+        {label: 'Card and Bizum on the Redsys page'|t('cobro-redsys') ~ (pro ? '' : ' (Pro)'), value: 'both', disabled: not pro},
+    ],
+    value: gateway.payMethods,
+    errors: gateway.getErrors('payMethods'),
+}) }}
+
+{{ forms.selectField({
+    label: 'Operation'|t('cobro-redsys'),
+    id: 'paymentType',
+    name: 'paymentType',
+    options: [
+        {label: 'Charge now'|t('cobro-redsys'), value: 'purchase'},
+        {label: 'Hold and charge later (Pro, cards only, 30 days)'|t('cobro-redsys'), value: 'authorize', disabled: not pro},
+    ],
+    value: gateway.paymentType,
+    errors: gateway.getErrors('paymentType'),
+}) }}
+
+{{ forms.textField({
+    label: 'Name on the payment page'|t('cobro-redsys'),
+    instructions: 'Up to 25 characters. Your customer will see it.'|t('cobro-redsys'),
+    id: 'merchantName',
+    name: 'merchantName',
+    value: gateway.merchantName,
+    maxlength: 25,
+    errors: gateway.getErrors('merchantName'),
+}) }}
+
+{{ forms.textField({
+    label: 'Order description'|t('cobro-redsys'),
+    instructions: 'Up to 125 characters. You can use {reference} and {number}.'|t('cobro-redsys'),
+    id: 'descriptionTemplate',
+    name: 'descriptionTemplate',
+    value: gateway.descriptionTemplate,
+    maxlength: 125,
+    errors: gateway.getErrors('descriptionTemplate'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Lock test mode in production'|t('cobro-redsys'),
+    instructions: 'In production, only people allowed to test will see this payment method while it’s in test mode.'|t('cobro-redsys'),
+    name: 'lockTestMode',
+    on: gateway.lockTestMode,
+}) }}

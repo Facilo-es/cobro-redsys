@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="tests/craft-bootstrap.php" colors="false" cacheResult="false">
+  <testsuites><testsuite name="craft"><directory>tests/Craft</directory></testsuite></testsuites>
+</phpunit>

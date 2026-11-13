@@ -1,0 +1,5 @@
+{# Our part of the checkout: one line under the shop's own pay button. #}
+<p class="cobro-redsys-note" style="margin:.5em 0 0;font-size:.875em;opacity:.75">
+    {% if method == 'bizum' %}{{ 'Pay with your phone, instantly.'|t('cobro-redsys') }}{% else %}{{ 'Visa, Mastercard and more. Secure payment with your bank.'|t('cobro-redsys') }}{% endif %}
+    {{ 'You’ll pay on your bank’s secure page.'|t('cobro-redsys') }}
+</p>

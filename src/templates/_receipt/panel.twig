@@ -1,0 +1,110 @@
+{# The order's money trail as a paper receipt, in the order screen's side column. #}
+{% do view.registerAssetBundle('facilo\\cobroredsys\\Craft\\assets\\CpAsset') %}
+{% set payments = operations|filter(o => o.type in [0, 1]) %}
+{% set paid = payments|filter(o => o.status == 'success')|last ?: payments|last %}
+{% set cur = paid.currency %}
+{% set refunded = operations|filter(o => o.type == 3 and o.status == 'success')|reduce((sum, o) => sum + o.amount, 0) %}
+{% set captured = operations|filter(o => o.type == 2 and o.status == 'success')|last %}
+{% set released = operations|filter(o => o.type == 9 and o.status == 'success')|length > 0 %}
+{% set pendingRest = operations|filter(o => o.type in [2, 3, 9] and o.status == 'pending')|length > 0 %}
+{% set failed = paid.status != 'success' %}
+{% set held = not failed and paid.type == 1 and not captured and not released %}
+{% set taken = captured ? captured.amount : (held or released or failed ? 0 : paid.amount) %}
+{% set state = failed ? 'fail' : (held ? 'hold' : (released ? 'ref' : (refunded > 0 and refunded >= taken ? 'ref' : 'paid'))) %}
+{% set method = paid.method == 'bizum' ? 'Bizum' : 'Card'|t('cobro-redsys') %}
+{% set site = craft.app.sites.getSiteById(order.orderSiteId) %}
+
+<div class="cr cr-receipt-wrap" id="cobro-redsys-receipt">
+    <div class="cr-rc">
+        <div class="cr-rc-h">
+            <b>{{ site ? site.name : craft.app.systemName }}</b>
+            <span>{{ 'Order {ref}'|t('cobro-redsys', {ref: order.reference ?: order.shortNumber}) }} · {{ paid.dateCreated|date('short') }}</span>
+            {% if paid.test %}<br><span class="cr-test">{{ 'Test: no money was taken'|t('cobro-redsys') }}</span>{% endif %}
+        </div>
+        <span class="cr-stamp {{ state }}">
+            {%- switch state -%}
+                {%- case 'fail' %}{{ 'Not paid'|t('cobro-redsys') }}
+                {%- case 'hold' %}{{ 'Held'|t('cobro-redsys') }}
+                {%- case 'ref' %}{{ released ? 'Released'|t('cobro-redsys') : 'Refunded'|t('cobro-redsys') }}
+                {%- default %}{{ 'Paid'|t('cobro-redsys') }}
+            {%- endswitch -%}
+        </span>
+
+        {% for item in order.lineItems %}
+            <div class="cr-ln"><span>{{ item.qty }} × {{ item.description }}</span><i></i><b>{{ item.subtotal|currency(order.currency) }}</b></div>
+        {% endfor %}
+        {% if order.totalShippingCost %}
+            <div class="cr-ln"><span>{{ 'Shipping'|t('cobro-redsys') }}</span><i></i><b>{{ order.totalShippingCost|currency(order.currency) }}</b></div>
+        {% endif %}
+        {% if order.totalDiscount %}
+            <div class="cr-ln"><span>{{ 'Discount'|t('cobro-redsys') }}</span><i></i><b>{{ order.totalDiscount|currency(order.currency) }}</b></div>
+        {% endif %}
+
+        <div class="cr-ln pay">
+            <span>
+                {%- if failed %}{{ 'Not paid with {method}'|t('cobro-redsys', {method: method}) }}
+                {%- elseif paid.type == 1 %}{{ 'Held on {method}'|t('cobro-redsys', {method: method}) }}
+                {%- else %}{{ 'Paid with {method}'|t('cobro-redsys', {method: method}) }}{% endif -%}
+            </span><i></i><b>{{ settler.money(paid.amount, cur) }}</b>
+        </div>
+        <p class="cr-meta">
+            {% if failed %}{{ settler.shopLine(paid.response ?? '') }}<br>{% endif %}
+            {% if paid.authCode %}{{ 'Authorisation {code}'|t('cobro-redsys', {code: paid.authCode}) }}<br>{% endif %}
+            {{ 'Redsys order {order}'|t('cobro-redsys', {order: paid.providerOrder}) }}
+        </p>
+
+        {% if captured %}
+            <div class="cr-ln"><span>{{ 'Captured'|t('cobro-redsys') }}</span><i></i><b>{{ settler.money(captured.amount, cur) }}</b></div>
+            {% if captured.amount < paid.amount %}
+                <div class="cr-ln neg"><span>{{ 'Rest of the hold freed'|t('cobro-redsys') }}</span><i></i><b>−{{ settler.money(paid.amount - captured.amount, cur) }}</b></div>
+            {% endif %}
+        {% endif %}
+        {% if released %}
+            <div class="cr-ln neg"><span>{{ 'Hold released'|t('cobro-redsys') }}</span><i></i><b>−{{ settler.money(paid.amount, cur) }}</b></div>
+        {% endif %}
+        {% for op in operations|filter(o => o.type == 3 and o.status == 'success') %}
+            <div class="cr-ln neg"><span>{{ 'Refunded'|t('cobro-redsys') }}</span><i></i><b>−{{ settler.money(op.amount, cur) }}</b></div>
+        {% endfor %}
+
+        <div class="cr-ln cr-tot"><span>{{ 'Total paid'|t('cobro-redsys') }}</span><i></i><b>{{ settler.money(max(taken - refunded, 0), cur) }}</b></div>
+
+        {% if pendingRest %}
+            <div class="cr-box cr-warn">{{ "Redsys didn't answer. Check your bank's portal before you repeat the refund."|t('cobro-redsys') }}</div>
+        {% endif %}
+
+        {% if held %}
+            <div class="cr-box">
+                {% if paid.heldUntil %}{{ 'Hold valid until {date}'|t('cobro-redsys', {date: paid.heldUntil|date('long')}) }}{% endif %}
+                {% if paid.heldUntil and paid.heldUntil < date('+7 days') %}
+                    <div class="cr-box cr-warn">{{ 'This hold runs out soon. Capture or release it before {date}, or the money goes back to the customer.'|t('cobro-redsys', {date: paid.heldUntil|date('long')}) }}</div>
+                {% endif %}
+                {% if pro and currentUser.can('commerce-capturePayment') %}
+                    <form method="post" class="cr-btns" accept-charset="UTF-8">
+                        {{ csrfInput() }}
+                        {{ hiddenInput('orderId', order.id) }}
+                        {{ redirectInput(order.cpEditUrl) }}
+                        <label class="cr-cap">{{ 'Amount to capture'|t('cobro-redsys') }}
+                            <input type="text" name="amount" class="text" inputmode="decimal" size="8" placeholder="{{ (paid.amount / 100)|number_format(2, ',', '') }}" aria-describedby="cr-cap-help-{{ order.id }}">
+                        </label>
+                        <span id="cr-cap-help-{{ order.id }}" class="cr-cap-help">{{ 'Leave it empty to capture the full hold.'|t('cobro-redsys') }}</span>
+                        <button type="submit" class="btn submit small" name="action" value="cobro-redsys/cp/capture">{{ 'Capture'|t('cobro-redsys') }}</button>
+                        <button type="submit" class="btn small" name="action" value="cobro-redsys/cp/release">{{ 'Release hold'|t('cobro-redsys') }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if failed and pro and not order.isCompleted %}
+            <div class="cr-box">
+                <button type="button" class="btn small" data-cr-copy="{{ order.getLoadCartUrl() }}" data-cr-note="cr-copied-{{ order.id }}"
+                        data-cr-done="{{ 'Link copied. Send it to your customer so they can pay this order.'|t('cobro-redsys') }}">{{ 'Copy payment link'|t('cobro-redsys') }}</button>
+                <div id="cr-copied-{{ order.id }}" class="cr-copied hidden">{{ 'Link copied. Send it to your customer so they can pay this order.'|t('cobro-redsys') }}</div>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if not pro and state == 'paid' %}
+        <div class="cr-lite">{{ 'Refund from your bank’s portal, or switch on Pro to do it from here.'|t('cobro-redsys') }}</div>
+    {% endif %}
+    <p class="cr-note">{{ 'Cobro Redsys · the money trail for this order'|t('cobro-redsys') }}</p>
+</div>

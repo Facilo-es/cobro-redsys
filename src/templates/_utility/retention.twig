@@ -1,0 +1,18 @@
+{% import '_includes/forms' as forms %}
+<form method="post" accept-charset="UTF-8" class="utility">
+    {{ actionInput('cobro-redsys/cp/clean-up') }}
+    {{ csrfInput() }}
+    <p>{{ 'Cobro Redsys keeps a record of every payment, refund and hold: {total} records now. Spanish law asks businesses to keep accounting records for 6 years.'|t('cobro-redsys', {total: total}) }}</p>
+    {{ forms.textField({
+        label: 'Keep records for (years)'|t('cobro-redsys'),
+        id: 'keepYears',
+        name: 'keepYears',
+        type: 'number',
+        min: 1,
+        max: 30,
+        value: years,
+        size: 4,
+    }) }}
+    <p class="light">{{ 'Records older than this: {old}. Commerce’s own orders and transactions are not touched.'|t('cobro-redsys', {old: old}) }}</p>
+    <button type="submit" class="btn submit">{{ 'Save and clear older records'|t('cobro-redsys') }}</button>
+</form>

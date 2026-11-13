@@ -1,0 +1,139 @@
+{% extends '_layouts/cp' %}
+{% do view.registerAssetBundle('facilo\\cobroredsys\\Craft\\assets\\CpAsset') %}
+{% set title = 'Setup'|t('cobro-redsys') %}
+{% set selectedSubnavItem = 'guide' %}
+{% set fullPageForm = false %}
+
+{% set business = card and card.merchantName ? card.merchantName : craft.app.sites.primarySite.name %}
+{% set emailSubject = 'Request to enable Bizum on our virtual terminal'|t('cobro-redsys') %}
+{% set emailBody = 'Hello,
+
+We are {business}, with merchant code (FUC) {fuc} and terminal {terminal}. We want to offer Bizum as a payment method in our online shop, which uses the Redsys virtual terminal by redirection.
+
+Could you switch Bizum on for this terminal and let us know when it will be available, the limit per payment and the fee you will charge?
+
+Thank you,
+{name}'|t('cobro-redsys', {business: business, fuc: card ? card.fuc() : '—', terminal: card ? card.terminalNumber() : '1', name: currentUser.fullName ?: currentUser.username}) %}
+
+{% block content %}
+<div class="cr">
+    {% if card and card.getIsTestMode() %}
+        <div class="cr-banner" role="status">
+            {{ 'Redsys is in test mode: your customers can’t pay with it.'|t('cobro-redsys') }}
+            <a href="#step-live">{{ 'Switch to live'|t('cobro-redsys') }}</a>
+        </div>
+    {% endif %}
+
+    <h1 class="cr-guide-h">{{ 'Start taking payments with your terminal in 10 minutes'|t('cobro-redsys') }}</h1>
+    <p class="light">{{ 'Six steps. Each one ticks itself when your shop is ready.'|t('cobro-redsys') }}</p>
+
+    <ol class="cr-steps">
+        {# 1 #}
+        <li class="cr-step{{ steps.terminal ? ' done' }}">
+            <h2>{{ 'Your terminal’s details'|t('cobro-redsys') }}</h2>
+            <p>{{ 'Your bank gave you three details when you signed up for the virtual terminal: merchant code (FUC), terminal and secret key. If you can’t find them, sign in to the Redsys portal (https://canales.redsys.es) with the user your bank gave you, or ask your branch. Don’t have them yet? Switch on the test terminal and carry on.'|t('cobro-redsys') }}</p>
+            {% if card %}
+                <p>{% if card.usesTestTerminal() %}<span class="cr-pill test">{{ 'Test terminal'|t('cobro-redsys') }}</span>{% else %}<span class="cr-card">FUC {{ card.fuc() }} · {{ 'Terminal'|t('cobro-redsys') }} {{ card.terminalNumber() }} · {{ card.maskedKey() }}</span>{% endif %}
+                    <a class="btn small" href="{{ card.cpEditUrl }}">{{ 'Edit'|t('app') }}</a></p>
+            {% else %}
+                <p><a class="btn submit" href="{{ url('commerce/settings/gateways/new') }}">{{ 'Add Redsys as a payment method'|t('cobro-redsys') }}</a></p>
+            {% endif %}
+        </li>
+
+        {# 2 #}
+        <li class="cr-step{{ steps.portal ? ' done' }}">
+            <h2>{{ 'Settings in your bank’s portal'|t('cobro-redsys') }}</h2>
+            <p>{{ 'In the Redsys portal, under Comercio, switch on: Online notification: Yes (HTTP). Parameters in the URLs: Yes. You don’t need to paste any address: the shop sends it with every payment.'|t('cobro-redsys') }}</p>
+            {% if notifyUrl %}
+                <div class="cr-code"><code>{{ notifyUrl }}</code>
+                    <button type="button" class="btn small" data-cr-copy="{{ notifyUrl }}" data-cr-done="{{ 'Copied'|t('cobro-redsys') }}">{{ 'Copy'|t('cobro-redsys') }}</button></div>
+            {% endif %}
+            <p id="cr-reach" class="{{ check.public ? 'cr-tick' : 'cr-warn' }}">{{ check.message() }}</p>
+            {% if check.public %}
+                <button type="button" class="btn small" id="cr-reach-btn">{{ 'Check again'|t('cobro-redsys') }}</button>
+                {% js %}
+                document.getElementById('cr-reach-btn').addEventListener('click', function () {
+                    var p = document.getElementById('cr-reach');
+                    Craft.sendActionRequest('POST', 'cobro-redsys/cp/check-reachable').then(function (r) {
+                        p.textContent = r.data.message; p.className = r.data.ok ? 'cr-tick' : 'cr-warn';
+                    });
+                });
+                {% endjs %}
+            {% endif %}
+        </li>
+
+        {# 3 #}
+        <li class="cr-step{{ steps.test ? ' done' }}">
+            <h2>{{ 'Test payment'|t('cobro-redsys') }}</h2>
+            {% if steps.test %}<p class="cr-tick">{{ 'Test payment received ✓'|t('cobro-redsys') }}</p>{% endif %}
+            {% if card and card.getIsTestMode() %}
+                <form method="post">
+                    {{ csrfInput() }}{{ actionInput('cobro-redsys/cp/test-payment') }}{{ hiddenInput('method', 'card') }}
+                    <button type="submit" class="btn{{ steps.test ? '' : ' submit' }}">{{ 'Make a test payment ({amount})'|t('cobro-redsys', {amount: 1|currency('EUR')}) }}</button>
+                </form>
+                <p class="cr-card">{{ 'Card 4548 8100 0000 0003, expiry 12/49, CVV 123.'|t('cobro-redsys') }}</p>
+            {% elseif card %}
+                <p class="light">{{ 'Your terminal is live. Switch it to test to try a payment.'|t('cobro-redsys') }}</p>
+            {% endif %}
+        </li>
+
+        {# 4 #}
+        <li class="cr-step{{ steps.bizum ? ' done' }}">
+            <h2>Bizum{% if not pro %}<span class="cr-pro">Pro</span>{% endif %}</h2>
+            {% if not pro %}
+                <p>{{ 'Bizum is in Pro. Try it free in your local environment.'|t('cobro-redsys') }}</p>
+                <p><a class="btn" href="{{ url('plugin-store/cobro-redsys') }}">{{ 'Try Pro'|t('cobro-redsys') }}</a></p>
+            {% else %}
+                <p>{{ 'Bizum doesn’t come switched on in the terminal: your bank switches it on, usually free and in a few days. Send them this email:'|t('cobro-redsys') }}</p>
+                <div class="cr-code">
+                    <button type="button" class="btn" data-cr-copy="{{ emailSubject ~ '\n\n' ~ emailBody }}" data-cr-done="{{ 'Email copied. Paste it into a message to your bank.'|t('cobro-redsys') }}">{{ 'Copy email for your bank'|t('cobro-redsys') }}</button>
+                </div>
+                <details><summary class="light">{{ 'See the email'|t('cobro-redsys') }}</summary><pre class="cr-card" style="white-space:pre-wrap">{{ emailSubject }}
+
+{{ emailBody }}</pre></details>
+                <form method="post" style="margin-top:12px">
+                    {{ csrfInput() }}{{ actionInput('cobro-redsys/cp/bank-ready') }}{{ redirectInput('cobro-redsys') }}
+                    {{ hiddenInput('ready', '') }}
+                    <label class="checkbox-label"><input type="checkbox" name="ready" value="1" {{ bankReady ? 'checked' }} onchange="this.form.submit()"> {{ 'My bank has switched it on'|t('cobro-redsys') }}</label>
+                </form>
+                {% if bankReady %}
+                    <div class="cr-btns" style="margin-top:12px">
+                        {% if not bizum %}
+                            <form method="post">{{ csrfInput() }}{{ actionInput('cobro-redsys/cp/add-bizum') }}{{ redirectInput('cobro-redsys') }}
+                                <button type="submit" class="btn submit">{{ 'Add Bizum as a payment option'|t('cobro-redsys') }}</button></form>
+                        {% elseif bizum.getIsTestMode() %}
+                            <form method="post">{{ csrfInput() }}{{ actionInput('cobro-redsys/cp/test-payment') }}{{ hiddenInput('method', 'bizum') }}
+                                <button type="submit" class="btn{{ steps.bizum ? '' : ' submit' }}">{{ 'Make a test payment with Bizum ({amount})'|t('cobro-redsys', {amount: 1|currency('EUR')}) }}</button></form>
+                        {% endif %}
+                    </div>
+                    {% if bizum %}<p class="cr-card">{{ 'Phone 700000000, PIN 1234, SMS code 123456.'|t('cobro-redsys') }}</p>{% endif %}
+                {% endif %}
+                {% if steps.bizum %}<p class="cr-tick">{{ 'Bizum test payment received ✓'|t('cobro-redsys') }}</p>{% endif %}
+            {% endif %}
+        </li>
+
+        {# 5 #}
+        <li class="cr-step{{ steps.refund ? ' done' }}">
+            <h2>{{ 'Refunds'|t('cobro-redsys') }}{% if not pro %}<span class="cr-pro">Pro</span>{% endif %}</h2>
+            <p>{{ 'With Pro, refund from the order in Craft, in full or in part, card or Bizum. Refund the test payment to check it works.'|t('cobro-redsys') }}</p>
+            {% if not pro %}<p class="light">{{ 'Refund from your bank’s portal, or switch on Pro to do it from here.'|t('cobro-redsys') }}</p>{% endif %}
+            {% if steps.refund %}<p class="cr-tick">{{ 'Refund done ✓'|t('cobro-redsys') }}</p>{% endif %}
+        </li>
+
+        {# 6 #}
+        <li class="cr-step{{ steps.live ? ' done' }}" id="step-live">
+            <h2>{{ 'Go live'|t('cobro-redsys') }}</h2>
+            <ul class="cr-check">
+                <li class="{{ liveChecks.key ? 'ok' }}">{{ 'Real key entered'|t('cobro-redsys') }}</li>
+                <li class="{{ liveChecks.env ? 'ok' }}">{{ 'Environment: Live'|t('cobro-redsys') }}</li>
+                <li class="{{ liveChecks.notice ? 'ok' }}">{{ 'Notification received on a test payment'|t('cobro-redsys') }}</li>
+                <li class="{{ liveChecks.real ? 'ok' }}">{{ 'A real 1 € payment and its refund'|t('cobro-redsys') }}</li>
+            </ul>
+            {% if card and card.getIsTestMode() %}
+                <form method="post">{{ csrfInput() }}{{ actionInput('cobro-redsys/cp/go-live') }}{{ redirectInput('cobro-redsys') }}
+                    <button type="submit" class="btn submit"{% if not liveChecks.key %} disabled title="{{ 'Enter your real key first.'|t('cobro-redsys') }}"{% endif %}>{{ 'Switch to live'|t('cobro-redsys') }}</button></form>
+            {% endif %}
+        </li>
+    </ol>
+</div>
+{% endblock %}
