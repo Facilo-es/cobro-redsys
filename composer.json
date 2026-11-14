@@ -12,6 +12,7 @@
         "craft commerce"
     ],
     "license": "proprietary",
+    "homepage": "https://facilo.es/",
     "support": {
         "email": "support@facilo.es",
         "issues": "https://github.com/Facilo-es/cobro-redsys/issues",

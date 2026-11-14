@@ -41,4 +41,4 @@ Then open **Cobro Redsys → Setup** in the control panel, or read the [setup gu
 
 Email support@facilo.es, or open an issue on GitHub. For security problems, see [SECURITY.md](SECURITY.md).
 
-Made by [Facilo](https://facilo.es).
+Made by [Facilo](https://facilo.es/).
