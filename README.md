@@ -19,7 +19,7 @@ Works with Spanish banks on Redsys (formerly Sermepa / Servired), such as CaixaB
 
 ## Editions
 
-- **Lite** (free forever): card payments with one terminal, notifications, test mode and the setup guide.
+- **Lite** (free): card payments with one terminal, notifications, test mode and the setup guide.
 - **Pro**: adds Bizum, refunds, holds, several terminals and sites, the retry link and the payments dashboard.
 
 ## Requirements
