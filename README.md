@@ -1,5 +1,7 @@
 # Cobro Redsys: card and Bizum payments through your own bank's terminal
 
+**More info:** https://facilo.es/proyectos/cobro-redsys/
+
 Take card and Bizum payments in your Craft Commerce shop with the Redsys virtual terminal (TPV Virtual) your Spanish bank already gave you. No new payment provider, no extra middleman fees, and the money lands in your own bank account.
 
 *Cobra con tarjeta y Bizum en tu tienda Craft usando el TPV de tu banco: sin cambiar de banco, sin intermediarios y con el dinero en tu cuenta.*
